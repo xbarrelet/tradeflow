@@ -1,5 +1,6 @@
 plugins {
     id("io.micronaut.application") version "4.5.5"
+    id("com.gradleup.shadow")
     id("io.micronaut.aot") version "4.5.5"
 }
 
@@ -52,8 +53,8 @@ application {
 }
 
 java {
-    sourceCompatibility = JavaVersion.toVersion("21")
-    targetCompatibility = JavaVersion.toVersion("21")
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 micronaut {
@@ -72,4 +73,53 @@ micronaut {
         deduceEnvironment = true
         optimizeNetty = true
     }
+}
+
+tasks.named<io.micronaut.gradle.docker.NativeImageDockerfile>("dockerfileNative") {
+    jdkVersion = "25"
+}
+
+// Fast JVM Docker build (default)
+tasks.register<Exec>("buildDockerImage") {
+    dependsOn("shadowJar")
+    workingDir(projectDir)
+    commandLine(
+        "docker", "build",
+        "-t", "localhost:5000/tradeflow/analytics-query-service:latest",
+        "-t", "localhost:5000/tradeflow/analytics-query-service:${version}",
+        "-f", "Dockerfile",
+        "."
+    )
+}
+
+tasks.register<Exec>("pushDockerImageLatest") {
+    dependsOn("buildDockerImage")
+    commandLine("docker", "push", "localhost:5000/tradeflow/analytics-query-service:latest")
+}
+
+tasks.register<Exec>("pushDockerImageVersion") {
+    dependsOn("pushDockerImageLatest")
+    commandLine("docker", "push", "localhost:5000/tradeflow/analytics-query-service:${version}")
+}
+
+// Native image Docker build (slower, for production)
+tasks.register<Exec>("buildNative") {
+    workingDir(projectDir.parentFile.parentFile)
+    commandLine(
+        "docker", "build",
+        "-t", "localhost:5000/tradeflow/analytics-query-service:latest-native",
+        "-t", "localhost:5000/tradeflow/analytics-query-service:${version}-native",
+        "-f", "services/analytics-query-service/Dockerfile.native",
+        "."
+    )
+}
+
+tasks.register<Exec>("pushDockerImageNativeLatest") {
+    dependsOn("buildNative")
+    commandLine("docker", "push", "localhost:5000/tradeflow/analytics-query-service:latest-native")
+}
+
+tasks.register<Exec>("pushDockerImageNativeVersion") {
+    dependsOn("pushDockerImageNativeLatest")
+    commandLine("docker", "push", "localhost:5000/tradeflow/analytics-query-service:${version}-native")
 }

@@ -98,6 +98,30 @@ tasks.register<Exec>("pushDockerImageVersion") {
     commandLine("docker", "push", "localhost:5000/tradeflow/risk-engine:${version}")
 }
 
+// Native image Docker build (slower, for production)
+tasks.register<Exec>("buildNative") {
+    workingDir(projectDir.parentFile.parentFile)
+    commandLine(
+        "docker", "build",
+        "-t", "localhost:5000/tradeflow/risk-engine:latest-native",
+        "-t", "localhost:5000/tradeflow/risk-engine:${version}-native",
+        "-f", "services/risk-engine/Dockerfile.native",
+        "."
+    )
+}
+
+tasks.register<Exec>("pushDockerImageNativeLatest") {
+    dependsOn("buildNative")
+    commandLine("docker", "push", "localhost:5000/tradeflow/risk-engine:latest-native")
+}
+
+tasks.register<Exec>("pushDockerImageNativeVersion") {
+    dependsOn("pushDockerImageNativeLatest")
+    commandLine("docker", "push", "localhost:5000/tradeflow/risk-engine:${version}-native")
+}
+
+graalvmNative.toolchainDetection = false
+
 micronaut {
     runtime("netty")
     testRuntime("junit5")
@@ -105,4 +129,29 @@ micronaut {
         incremental(true)
         annotations("ch.xavier.tradeflow.risk.*")
     }
+    testResources {
+        sharedServer = true
+    }
+    aot {
+        optimizeServiceLoading = false
+        convertYamlToJava = false
+        precomputeOperations = true
+        cacheEnvironment = true
+        optimizeClassLoading = true
+        deduceEnvironment = true
+        optimizeNetty = true
+    }
+}
+
+tasks.named<io.micronaut.gradle.docker.NativeImageDockerfile>("dockerfileNative") {
+    jdkVersion = "25"
+}
+
+tasks.named<Test>("test") {
+    jvmArgs("-XX:+UnlockExperimentalVMOptions", "-XX:-UseJVMCICompiler")
+    jvmArgs("-Xshare:off")
+}
+
+tasks.named("build") {
+    finalizedBy("pushDockerImageVersion")
 }

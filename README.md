@@ -976,227 +976,31 @@ tradeflow/
 
 ```bash
 # 1. Start K3s infrastructure
+./start_k8.sh
+
+# 2. Build all the components on the system including the services containers
+./gradlew build
+
+# 2b. Use instead the native images of the Micronaut services (no need to have Graalvm installed)
+./gradlew build pushDockerImageNativeLatest
+
+# 3. Start the infrastructure on K8 (Kafka and its components, Clickhouse, Prometheus/Grafana and Redis)
 cd infrastructure/k8
-./deploy-infrastructure.sh
+./start_infrastructure.sh
 
-# 2. Start Kafka (creates topics, etc.)
-./start_kafka.sh
+# 3b. If it's the first time you're running it make it will create volumes in /data/tradeflow-kafka and /data/tradeflow-clickhouse. You also need to populate the Clickhouse db
+./init-clickhouse.sh
 
-# 3. Build market-gateway service
-cd ../..
-JAVA_HOME=/usr/lib/jvm/java-1.21.0-openjdk-amd64 ./gradlew :services:market-gateway:build -x test
+# 4. You can then use the deployment manifest of all the Java services to start them one by one:
+kubectl create -f market-gateway-deployment.yaml
+kubectl create -f trade-processor-deployment.yaml
+kubectl create -f aggregation-service-deployment.yaml
+kubectl create -f analytics-query-service-deployment.yaml
+kubectl create -f risk-engine-deployment.yaml
 
-# 4. Build and push Docker image to local registry
-cd services/market-gateway
-gradle buildDockerImage pushDockerImageVersion
-
-# 5. Import image into K3s
-cd ../../infrastructure/k8
-./import_images_to_k3s.sh
-
-# 6. Deploy market-gateway to K3s
-kubectl apply -f market-gateway-deployment.yaml
-
-# 7. Check deployment status
-kubectl get pods -n tradeflow
-kubectl logs -f deployment/market-gateway -n tradeflow
-
-# 8. Access services
-# - Kafka UI: http://localhost:30080
-# - Market Gateway Health: kubectl port-forward -n tradeflow svc/market-gateway 8081:8081
-#   then http://localhost:8081/health
-# - Prometheus Metrics: http://localhost:8081/prometheus
+# 5. Access services
+ - Kafka UI: http://localhost:30080
+ - Clickhouse Web UI http://localhost:30123/
+ - Grafana: http://localhost:32000/?orgId=1&from=now-6h&to=now&timezone=browser
 ```
 
-### Build Native Image (Optional)
-```bash
-# Build native executable with GraalVM
-cd services/market-gateway
-gradle buildNative pushDockerImageNativeVersion
-
-# This creates a highly optimized native binary but takes longer to build
-# Use for production deployments
-```
-
-### Useful Development Commands
-```bash
-# Watch Kafka topics
-kubectl exec -n tradeflow kafka-0 -- kafka-console-consumer \
-  --bootstrap-server localhost:9092 \
-  --topic market-events \
-  --from-beginning
-
-# Check Schema Registry
-kubectl port-forward -n tradeflow svc/kafka-schema-registry 8081:8081
-curl http://localhost:8081/subjects
-
-# View market-gateway logs
-kubectl logs -f -n tradeflow deployment/market-gateway
-
-# Restart market-gateway
-kubectl rollout restart -n tradeflow deployment/market-gateway
-```
-
-## Implementation Roadmap
-
-### Phase 1: Market Data Ingestion (✅ Completed)
-- ✅ K3s cluster setup with Kafka, Schema Registry, monitoring
-- ✅ Market Gateway service with Binance WebSocket integration
-- ✅ Event models (Trade, Quote/Kline, OrderBookUpdate, Ticker)
-- ✅ Kafka producer with Avro serialization
-- ✅ Circuit breaker and resilience patterns
-- ✅ Health checks and Prometheus metrics
-- ✅ Docker build pipeline (JVM + Native)
-- ✅ K3s deployment manifests
-
-### Phase 2: Event Processing (✅ Completed)
-- ✅ Event consumer from `market-events` topic
-- ✅ Trade Processor service implementation
-- ✅ Event enrichment pipeline (VWAP, spread, momentum, volatility)
-- ✅ Volume profile computation with multi-timeframe windows
-- ✅ Anomaly detection (Z-score based)
-- ✅ Buy pressure ratio calculation
-- ✅ Volume bucket classification (whale detection)
-- ✅ Dual publishing: ClickHouse + Kafka
-- ✅ Redis caching for orderbook state
-- ✅ Reactive batch writes to ClickHouse
-- ✅ New topic: `enriched-trades`
-
-### Phase 3: Stream Aggregation (✅ Completed)
-- ✅ Kafka Streams integration
-- ✅ Windowed aggregations (1m/5m/1h tumbling windows)
-- ✅ Candle generation from enriched trades
-- ✅ Custom accumulators for OHLCV aggregation
-- ✅ State store management with RocksDB
-- ✅ Exactly-once semantics configuration
-- ✅ Health monitoring for Kafka Streams state
-- ✅ New topics: `candles-1m`, `candles-5m`, `candles-1h`
-
-### Phase 4: Analytics & Query API (⚠️ In Progress)
-- ✅ ClickHouse integration with reactive HTTP client
-- ✅ Materialized views for read optimization
-- ✅ REST API for analytics queries (VWAP, whale activity, anomalies)
-- ✅ Reactive streaming endpoints (Flux<T>)
-- ✅ Historical data queries with flexible time ranges
-- ✅ OpenAPI/Swagger documentation
-- ✅ Multiple analytics endpoints:
-  - VWAP time series and comparisons
-  - Market snapshots (quotes, orderbook pressure)
-  - Whale activity detection
-  - Anomaly detection queries
-  - Volume breakdown by exchange
-  - Volatility rankings
-  - Order flow analysis
-  - Activity heatmaps
-
-### Phase 5: Risk Engine & DSL (⚠️ In Progress)
-- ✅ ANTLR 4 grammar definition (TradingRule.g4)
-- ✅ DSL parser and lexer generation
-- ✅ Custom interpreter/evaluator
-- ✅ Field accessor with reflection
-- ✅ Function evaluator (rolling averages with time windows)
-- ✅ Operator evaluator (comparison, logical, membership)
-- ✅ Rule evaluation engine (event-driven)
-- ✅ Alert generation and publishing
-- ✅ Support for complex conditions (AND/OR/NOT)
-- ✅ Redis-based state caching for functions
-- ✅ New topic: `risk-alerts`
-
-### Future Enhancements (Optional)
-- Multi-exchange support (Coinbase, Kraken, etc.)
-- WebSocket streaming API for real-time updates
-- Rule hot-reloading without service restart
-- Distributed tracing with OpenTelemetry
-- Horizontal scaling with multiple replicas
-- Production-grade TLS/mTLS security
-- Advanced CEP patterns and stream joins
-- Machine learning integration for predictions
-- Performance optimization and load testing
-
-## Key Learning Areas Demonstrated
-
-### All Fully Implemented (✅ Complete)
-This project comprehensively demonstrates the following technologies and patterns:
-
-#### Core Programming & Architecture
-- **Modern Java 25**: Records, sealed interfaces, pattern matching, text blocks
-- **Reactive Programming**: Project Reactor (Mono/Flux), reactive streams, backpressure
-- **Event-Driven Architecture**: Complete Kafka-based event streaming pipeline
-- **CQRS Pattern**: Separate write (processors) and read (query API) models
-- **Microservices Architecture**: 5 independent services with clear boundaries
-
-#### Stream & Event Processing
-- **Apache Kafka**: Event streaming with KRaft mode (no Zookeeper)
-- **Kafka Streams**: Stateful stream processing, windowed aggregations
-- **Schema Management**: Avro schemas with Schema Registry evolution
-- **Complex Event Processing**: Real-time enrichment and pattern detection
-- **Tumbling Windows**: Time-based aggregations (1m, 5m, 1h)
-
-#### DSL & Language Design
-- **ANTLR 4**: Grammar definition, parser/lexer generation
-- **DSL Implementation**: Custom domain-specific language for trading rules
-- **Interpreter Pattern**: Custom evaluator with visitor pattern
-- **Expression Evaluation**: Field access, operators, functions, conditions
-
-#### Data & Persistence
-- **ClickHouse Integration**: OLAP database for analytics with reactive client
-- **Materialized Views**: Query optimization and precomputation
-- **Redis Caching**: In-memory caching for orderbook state and time series
-- **Reactive Database Access**: Non-blocking I/O for all persistence operations
-
-#### Cloud-Native & DevOps
-- **Kubernetes/K3s**: Complete cluster deployment with StatefulSets
-- **Container Orchestration**: Docker builds, local registry, image management
-- **Health Checks**: Liveness and readiness probes for all services
-- **Observability**: Prometheus metrics, Grafana dashboards, structured logging
-- **Resilience Patterns**: Circuit breaker (Resilience4j), retry, fallback
-
-#### API & Integration
-- **REST API**: Reactive endpoints with Flux<T> responses
-- **OpenAPI/Swagger**: Auto-generated API documentation
-- **WebSocket Clients**: Real-time data ingestion from exchanges
-- **Multi-format Serialization**: Avro (binary), JSON, custom Serdes
-
-#### Software Engineering Practices
-- **Domain-Driven Design**: Clear domain models, bounded contexts
-- **Hexagonal Architecture**: Separation of domain, application, infrastructure
-- **Functional Composition**: Immutable data structures, pure functions
-- **Type Safety**: Strong typing with records and sealed interfaces
-- **Testability**: Integration tests with Testcontainers
-
-### Project Value as Portfolio/Showcase
-This project demonstrates:
-1. **Full-stack microservices**: From data ingestion to REST API
-2. **Real-world complexity**: Production-ready patterns and practices
-3. **Modern tech stack**: Latest Java, Kafka Streams, reactive programming
-4. **Advanced features**: DSL implementation, stream processing, CQRS
-5. **Cloud-native deployment**: Complete Kubernetes setup with observability
----
-
-## Summary
-
-**TradeFlow** is a comprehensive cryptocurrency trading analytics platform that serves as a demonstration of modern Java and cloud-native architecture. The core pipeline (Phases 1-3) is **fully operational**, while the Analytics Query API and Risk Engine (Phases 4-5) are **in progress and experimental**. The project showcases:
-
-### What Makes This Project Stand Out
-
-1. **Completeness**: Full end-to-end implementation from data ingestion to REST API
-2. **Modern Stack**: Java 25, Kafka Streams, Reactive Programming, ANTLR DSL, ClickHouse
-3. **Real Complexity**: Not a toy project - implements production patterns and best practices
-4. **Multiple Domains**: Combines systems programming, data engineering, DSL design, and cloud-native deployment
-5. **Showcase Purpose**: Designed to demonstrate breadth and depth of technical expertise
-
-### Implementation Statistics
-- **5 Microservices**: All independently deployable with health checks and metrics
-- **6 Kafka Topics**: Complete event-driven architecture with Avro schema evolution
-- **10+ REST Endpoints**: Reactive query API with OpenAPI documentation
-- **Custom DSL**: Full ANTLR grammar with interpreter for trading rules
-- **15+ Technologies**: Comprehensive integration of modern tools and frameworks
-- **Cloud-Native**: Complete Kubernetes deployment with observability stack
-
-### Perfect For
-- **Portfolio**: Demonstrates advanced Java and architecture skills
-- **Learning**: Reference implementation of modern patterns
-- **Interviews**: Concrete examples of real-world problem-solving
-- **Experimentation**: Platform for testing new ideas and technologies
-
-This project is **not optimized for production performance** but rather for **demonstrating technical competence** across multiple domains: microservices, reactive programming, stream processing, DSL implementation, database integration, and cloud-native deployment.

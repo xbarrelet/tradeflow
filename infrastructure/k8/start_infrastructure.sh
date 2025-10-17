@@ -88,6 +88,6 @@ echo -e "${YELLOW}Deploying Prometheus...${NC}"
 kubectl apply -f prometheus-deployment.yaml
 kubectl wait --for=condition=ready pod -l app=prometheus -n tradeflow --timeout=120s
 
-echo -e "${YELLOW}Deploying Grafana...${NC}"
+echo -e "${YELLOW}Deploying Grafana... Please be advised that I haven't finished creating the dashboard for it, most are not working correctly.${NC}"
 kubectl apply -f grafana-deployment.yaml
 kubectl wait --for=condition=ready pod -l app=grafana -n tradeflow --timeout=120s

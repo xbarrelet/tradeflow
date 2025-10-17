@@ -144,6 +144,11 @@ tasks.register<Exec>("pushDockerImageNativeVersion") {
     commandLine("docker", "push", "localhost:5000/tradeflow/aggregation-service:${version}-native")
 }
 
+tasks.named<Test>("test") {
+    jvmArgs("-XX:+UnlockExperimentalVMOptions", "-XX:-UseJVMCICompiler")
+    jvmArgs("-Xshare:off")
+}
+
 tasks.named("build") {
     finalizedBy("pushDockerImageVersion")
 }

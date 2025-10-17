@@ -1,28 +1,29 @@
-FROM ghcr.io/graalvm/native-image:ol9-java25 AS build
+FROM ghcr.io/graalvm/graalvm-community:25-ol10 AS builder
 
 WORKDIR /build
 
 # Copy Gradle wrapper and build files
-COPY gradle gradle
 COPY gradlew .
-COPY build.gradle.kts settings.gradle.kts ./
+COPY gradle gradle
+COPY build.gradle.kts gradle.properties ./
 COPY common common
 COPY services/analytics-query-service services/analytics-query-service
 
-# Build native image
-RUN ./gradlew :services:analytics-query-service:nativeCompile -x test
+# Copy service-specific settings that only includes required projects
+COPY services/analytics-query-service/settings.gradle.native.kts settings.gradle.kts
 
-FROM alpine:3.19
+# Build native image
+RUN ./gradlew :services:analytics-query-service:nativeCompile --no-daemon
+
+# Runtime stage
+FROM alpine:latest
 
 RUN apk add --no-cache gcompat libstdc++
 
 WORKDIR /app
 
-# Copy native executable
-COPY --from=build /build/services/analytics-query-service/build/native/nativeCompile/analytics-query-service app
+COPY --from=builder /build/services/analytics-query-service/build/native/nativeCompile/analytics-query-service app
 
-# Expose ports
 EXPOSE 8083 8081
 
-# Run the native executable
 ENTRYPOINT ["./app"]

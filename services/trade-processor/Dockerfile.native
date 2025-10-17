@@ -5,9 +5,12 @@ WORKDIR /build
 # Copy Gradle wrapper and build files
 COPY gradlew .
 COPY gradle gradle
-COPY build.gradle.kts settings.gradle.kts gradle.properties ./
+COPY build.gradle.kts gradle.properties ./
 COPY common common
 COPY services/trade-processor services/trade-processor
+
+# Copy service-specific settings that only includes required projects
+COPY services/trade-processor/settings.gradle.native.kts settings.gradle.kts
 
 # Build native image
 RUN ./gradlew :services:trade-processor:nativeCompile --no-daemon

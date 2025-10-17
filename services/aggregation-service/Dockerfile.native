@@ -1,31 +1,29 @@
-FROM ghcr.io/graalvm/native-image:ol9-java25 AS build
+FROM ghcr.io/graalvm/graalvm-community:25-ol10 AS builder
 
 WORKDIR /build
 
 # Copy Gradle wrapper and build files
-COPY gradle gradle
 COPY gradlew .
-COPY build.gradle.kts settings.gradle.kts ./
+COPY gradle gradle
+COPY build.gradle.kts gradle.properties ./
 COPY common common
 COPY services/aggregation-service services/aggregation-service
 
-# Build native image
-RUN ./gradlew :services:aggregation-service:nativeCompile -x test
+# Copy service-specific settings that only includes required projects
+COPY services/aggregation-service/settings.gradle.native.kts settings.gradle.kts
 
-FROM alpine:3.19
+# Build native image
+RUN ./gradlew :services:aggregation-service:nativeCompile --no-daemon
+
+# Runtime stage
+FROM alpine:latest
 
 RUN apk add --no-cache gcompat libstdc++
 
 WORKDIR /app
 
-# Copy native executable
-COPY --from=build /build/services/aggregation-service/build/native/nativeCompile/aggregation-service app
+COPY --from=builder /build/services/aggregation-service/build/native/nativeCompile/aggregation-service app
 
-# Create state directory for Kafka Streams
-RUN mkdir -p /tmp/kafka-streams && chmod -R 777 /tmp/kafka-streams
-
-# Expose ports
 EXPOSE 8080 8081
 
-# Run the native executable
 ENTRYPOINT ["./app"]

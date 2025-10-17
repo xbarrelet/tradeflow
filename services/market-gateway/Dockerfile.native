@@ -5,9 +5,12 @@ WORKDIR /build
 # Copy Gradle wrapper and build files
 COPY gradlew .
 COPY gradle gradle
-COPY build.gradle.kts settings.gradle.kts gradle.properties ./
+COPY build.gradle.kts gradle.properties ./
 COPY common common
 COPY services/market-gateway services/market-gateway
+
+# Copy service-specific settings that only includes required projects
+COPY services/market-gateway/settings.gradle.native.kts settings.gradle.kts
 
 # Build native image
 RUN ./gradlew :services:market-gateway:nativeCompile --no-daemon

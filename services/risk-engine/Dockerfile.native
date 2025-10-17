@@ -1,16 +1,36 @@
-FROM ghcr.io/graalvm/native-image-community:25 AS builder
+FROM ghcr.io/graalvm/graalvm-community:25-ol10 AS builder
 
 WORKDIR /build
-COPY . .
-RUN ./gradlew nativeCompile
 
+# Copy Gradle wrapper and build files
+COPY gradlew .
+COPY gradle gradle
+COPY build.gradle.kts gradle.properties ./
+COPY common common
+COPY services/risk-engine services/risk-engine
+
+# Copy service-specific settings that only includes required projects
+COPY services/risk-engine/settings.gradle.native.kts settings.gradle.kts
+
+# Generate ANTLR grammar first
+RUN ./gradlew :services:risk-engine:generateGrammarSource --no-daemon
+
+# Build native image
+RUN ./gradlew :services:risk-engine:nativeCompile --no-daemon
+
+# Runtime stage
 FROM alpine:latest
+
+RUN apk add --no-cache gcompat libstdc++
 
 WORKDIR /app
 
-COPY --from=builder /build/build/native/nativeCompile/risk-engine app
-COPY rules/ rules/
+# Copy the native binary (it's built as a shared library .so)
+COPY --from=builder /build/services/risk-engine/build/native/nativeCompile/risk-engine.so app
 
-EXPOSE 8084
+# Copy rules directory
+COPY services/risk-engine/rules/ rules/
+
+EXPOSE 8084 8081
 
 ENTRYPOINT ["./app"]
