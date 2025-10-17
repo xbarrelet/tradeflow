@@ -1,0 +1,7 @@
+RULE "High Anomaly Score"
+WHEN anomalyScore > 3.0 AND volatilityScore > 0.8
+THEN ALERT MEDIUM "Statistical anomaly detected on {symbol}"
+
+RULE "Critical Anomaly"
+WHEN anomalyScore > 5.0
+THEN ALERT CRITICAL "Critical anomaly on {symbol}"

@@ -1,0 +1,111 @@
+{
+  "type": "record",
+  "name": "Ticker",
+  "namespace": "ch.xavier.tradeflow.common.avro",
+  "doc": "Represents a 24-hour ticker summary from an exchange (Binance 24hrTicker)",
+  "fields": [
+    {
+      "name": "eventTime",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Event time"
+    },
+    {
+      "name": "exchange",
+      "type": "string",
+      "doc": "Exchange name"
+    },
+    {
+      "name": "symbol",
+      "type": "string",
+      "doc": "Trading pair symbol"
+    },
+    {
+      "name": "priceChange",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Price change (for volatility calculation)"
+    },
+    {
+      "name": "priceChangePercent",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Price change percent (for metrics)"
+    },
+    {
+      "name": "lastPrice",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Last trade price"
+    },
+    {
+      "name": "openPrice",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Open price (daily metrics)"
+    },
+    {
+      "name": "highPrice",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "24-hour high price"
+    },
+    {
+      "name": "lowPrice",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "24-hour low price"
+    },
+    {
+      "name": "baseVolume",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "24-hour base asset volume"
+    },
+    {
+      "name": "quoteVolume",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "24-hour quote asset volume"
+    },
+    {
+      "name": "numberOfTrades",
+      "type": "long",
+      "doc": "Total number of trades (activity metric)"
+    }
+  ]
+}

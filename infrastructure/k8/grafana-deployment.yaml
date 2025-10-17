@@ -1,0 +1,1339 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  namespace: tradeflow
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+    - name: Prometheus
+      type: prometheus
+      access: proxy
+      url: http://prometheus:9090
+      uid: prometheus
+      isDefault: true
+      editable: true
+    - name: ClickHouse
+      type: grafana-clickhouse-datasource
+      access: proxy
+      url: http://clickhouse:8123
+      uid: clickhouse
+      jsonData:
+        defaultDatabase: tradeflow
+        port: 9000
+        server: clickhouse
+        username: default
+      editable: true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-provisioning
+  namespace: tradeflow
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+    - name: 'default'
+      orgId: 1
+      folder: ''
+      type: file
+      disableDeletion: false
+      updateIntervalSeconds: 10
+      allowUiUpdates: true
+      options:
+        path: /var/lib/grafana/dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-trading
+  namespace: tradeflow
+data:
+  trading-system.json: |
+    {
+      "title": "Trading System",
+      "uid": "trading-system",
+      "timezone": "browser",
+      "schemaVersion": 16,
+      "version": 0,
+      "refresh": "5s",
+      "panels": [
+        {
+          "id": 1,
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+          "type": "graph",
+          "title": "Binance Events Rate",
+          "targets": [
+            {
+              "expr": "rate(binance_events_received_total[1m])",
+              "legendFormat": "Received",
+              "refId": "A"
+            },
+            {
+              "expr": "rate(binance_events_mapped_total[1m])",
+              "legendFormat": "Mapped",
+              "refId": "B"
+            },
+            {
+              "expr": "rate(binance_events_mapping_errors_total[1m])",
+              "legendFormat": "Errors",
+              "refId": "C"
+            }
+          ],
+          "yaxes": [
+            {"format": "ops", "label": "Events/sec"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 2,
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+          "type": "graph",
+          "title": "Binance Event Latency",
+          "targets": [
+            {
+              "expr": "rate(binance_event_latency_seconds_sum[1m]) / rate(binance_event_latency_seconds_count[1m])",
+              "legendFormat": "Avg Latency",
+              "refId": "A"
+            },
+            {
+              "expr": "binance_event_latency_seconds_max",
+              "legendFormat": "Max Latency",
+              "refId": "B"
+            }
+          ],
+          "yaxes": [
+            {"format": "s", "label": "Latency"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 3,
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+          "type": "graph",
+          "title": "Executor Threads",
+          "targets": [
+            {
+              "expr": "executor_active_threads",
+              "legendFormat": "Active - {{job}}",
+              "refId": "A"
+            },
+            {
+              "expr": "executor_pool_size_threads",
+              "legendFormat": "Pool Size - {{job}}",
+              "refId": "B"
+            },
+            {
+              "expr": "executor_pool_max_threads",
+              "legendFormat": "Max - {{job}}",
+              "refId": "C"
+            }
+          ],
+          "yaxes": [
+            {"format": "short", "label": "Threads"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 4,
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+          "type": "graph",
+          "title": "Executor Queue & Task Rate",
+          "targets": [
+            {
+              "expr": "executor_queued_tasks",
+              "legendFormat": "Queued - {{job}}",
+              "refId": "A"
+            },
+            {
+              "expr": "rate(executor_completed_tasks_total[1m])",
+              "legendFormat": "Completed/sec - {{job}}",
+              "refId": "B"
+            }
+          ],
+          "yaxes": [
+            {"format": "short", "label": "Tasks"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 5,
+          "gridPos": {"h": 6, "w": 8, "x": 0, "y": 16},
+          "type": "stat",
+          "title": "Total Events Received",
+          "targets": [
+            {
+              "expr": "sum(binance_events_received_total)",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "graphMode": "area",
+            "colorMode": "value",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          },
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 6,
+          "gridPos": {"h": 6, "w": 8, "x": 8, "y": 16},
+          "type": "stat",
+          "title": "Total Events Mapped",
+          "targets": [
+            {
+              "expr": "sum(binance_events_mapped_total)",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "graphMode": "area",
+            "colorMode": "value",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          },
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 7,
+          "gridPos": {"h": 6, "w": 8, "x": 16, "y": 16},
+          "type": "stat",
+          "title": "Total Mapping Errors",
+          "targets": [
+            {
+              "expr": "sum(binance_events_mapping_errors_total)",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "graphMode": "area",
+            "colorMode": "value",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {"value": 0, "color": "green"},
+                  {"value": 10, "color": "yellow"},
+                  {"value": 100, "color": "red"}
+                ]
+              }
+            }
+          },
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        }
+      ]
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-jvm
+  namespace: tradeflow
+data:
+  jvm-metrics.json: |
+    {
+      "title": "JVM Metrics",
+      "uid": "jvm-metrics",
+      "timezone": "browser",
+      "schemaVersion": 38,
+      "version": 0,
+      "refresh": "5s",
+      "panels": [
+        {
+          "id": 100,
+          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
+          "type": "row",
+          "title": "Overview - All Services",
+          "collapsed": false
+        },
+        {
+          "id": 1,
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 1},
+          "type": "graph",
+          "title": "JVM Memory Usage - All Services",
+          "targets": [
+            {
+              "expr": "jvm_memory_used_bytes{area=\"heap\"}",
+              "legendFormat": "Heap Used - {{job}}",
+              "refId": "A"
+            },
+            {
+              "expr": "jvm_memory_max_bytes{area=\"heap\"}",
+              "legendFormat": "Heap Max - {{job}}",
+              "refId": "B"
+            },
+            {
+              "expr": "jvm_memory_used_bytes{area=\"nonheap\"}",
+              "legendFormat": "Non-Heap Used - {{job}}",
+              "refId": "C"
+            }
+          ],
+          "yaxes": [
+            {"format": "bytes", "label": "Memory"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 2,
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+          "type": "graph",
+          "title": "GC Pause Time",
+          "targets": [
+            {
+              "expr": "rate(jvm_gc_pause_seconds_sum[1m])",
+              "legendFormat": "GC Time/sec - {{job}} - {{action}}",
+              "refId": "A"
+            },
+            {
+              "expr": "rate(jvm_gc_pause_seconds_count[1m])",
+              "legendFormat": "GC Count/sec - {{job}} - {{action}}",
+              "refId": "B"
+            }
+          ],
+          "yaxes": [
+            {"format": "s", "label": "Pause Time"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 3,
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+          "type": "graph",
+          "title": "JVM Threads",
+          "targets": [
+            {
+              "expr": "jvm_threads_live_threads",
+              "legendFormat": "Live - {{job}}",
+              "refId": "A"
+            },
+            {
+              "expr": "jvm_threads_daemon_threads",
+              "legendFormat": "Daemon - {{job}}",
+              "refId": "B"
+            },
+            {
+              "expr": "jvm_threads_peak_threads",
+              "legendFormat": "Peak - {{job}}",
+              "refId": "C"
+            }
+          ],
+          "yaxes": [
+            {"format": "short", "label": "Threads"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 4,
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+          "type": "graph",
+          "title": "CPU Usage",
+          "targets": [
+            {
+              "expr": "process_cpu_usage",
+              "legendFormat": "Process CPU - {{job}}",
+              "refId": "A"
+            },
+            {
+              "expr": "system_cpu_usage",
+              "legendFormat": "System CPU - {{job}}",
+              "refId": "B"
+            }
+          ],
+          "yaxes": [
+            {"format": "percentunit", "label": "CPU Usage", "max": 1, "min": 0},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 5,
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+          "type": "graph",
+          "title": "GC Memory Allocation & Promotion",
+          "targets": [
+            {
+              "expr": "rate(jvm_gc_memory_allocated_bytes_total[1m])",
+              "legendFormat": "Allocated/sec - {{job}}",
+              "refId": "A"
+            },
+            {
+              "expr": "rate(jvm_gc_memory_promoted_bytes_total[1m])",
+              "legendFormat": "Promoted/sec - {{job}}",
+              "refId": "B"
+            }
+          ],
+          "yaxes": [
+            {"format": "Bps", "label": "Rate"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 6,
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+          "type": "graph",
+          "title": "Loaded Classes",
+          "targets": [
+            {
+              "expr": "jvm_classes_loaded_classes",
+              "legendFormat": "Loaded - {{job}}",
+              "refId": "A"
+            },
+            {
+              "expr": "rate(jvm_classes_unloaded_classes_total[1m])",
+              "legendFormat": "Unload Rate - {{job}}",
+              "refId": "B"
+            }
+          ],
+          "yaxes": [
+            {"format": "short", "label": "Classes"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 7,
+          "gridPos": {"h": 6, "w": 8, "x": 0, "y": 24},
+          "type": "stat",
+          "title": "System Load Average",
+          "targets": [
+            {
+              "expr": "system_load_average_1m",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "graphMode": "area",
+            "colorMode": "value",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          },
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 8,
+          "gridPos": {"h": 6, "w": 8, "x": 8, "y": 24},
+          "type": "stat",
+          "title": "Process Uptime",
+          "targets": [
+            {
+              "expr": "process_uptime_seconds",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "graphMode": "area",
+            "colorMode": "value",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            }
+          },
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 9,
+          "gridPos": {"h": 6, "w": 8, "x": 16, "y": 24},
+          "type": "stat",
+          "title": "Open File Descriptors",
+          "targets": [
+            {
+              "expr": "process_open_fds",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "graphMode": "area",
+            "colorMode": "value",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          },
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 200,
+          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 30},
+          "type": "row",
+          "title": "Market Gateway Service",
+          "collapsed": true,
+          "panels": [
+            {
+              "id": 201,
+              "gridPos": {"h": 8, "w": 12, "x": 0, "y": 31},
+              "type": "graph",
+              "title": "Market Gateway - Memory Usage",
+              "targets": [
+                {
+                  "expr": "jvm_memory_used_bytes{job=\"kubernetes-pods\", pod=~\"market-gateway.*\", area=\"heap\"}",
+                  "legendFormat": "Heap Used",
+                  "refId": "A",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                },
+                {
+                  "expr": "jvm_memory_max_bytes{job=\"kubernetes-pods\", pod=~\"market-gateway.*\", area=\"heap\"}",
+                  "legendFormat": "Heap Max",
+                  "refId": "B",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                }
+              ],
+              "yaxes": [
+                {"format": "bytes", "label": "Memory"},
+                {"format": "short"}
+              ],
+              "lines": true,
+              "fill": 1,
+              "linewidth": 2
+            },
+            {
+              "id": 202,
+              "gridPos": {"h": 8, "w": 12, "x": 12, "y": 31},
+              "type": "graph",
+              "title": "Market Gateway - GC Activity",
+              "targets": [
+                {
+                  "expr": "rate(jvm_gc_pause_seconds_sum{job=\"kubernetes-pods\", pod=~\"market-gateway.*\"}[1m])",
+                  "legendFormat": "GC Time/sec - {{action}}",
+                  "refId": "A",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                },
+                {
+                  "expr": "rate(jvm_gc_pause_seconds_count{job=\"kubernetes-pods\", pod=~\"market-gateway.*\"}[1m])",
+                  "legendFormat": "GC Count/sec - {{action}}",
+                  "refId": "B",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                }
+              ],
+              "yaxes": [
+                {"format": "s", "label": "Time"},
+                {"format": "short"}
+              ],
+              "lines": true,
+              "fill": 1,
+              "linewidth": 2
+            },
+            {
+              "id": 203,
+              "gridPos": {"h": 8, "w": 12, "x": 0, "y": 39},
+              "type": "graph",
+              "title": "Market Gateway - Thread Count",
+              "targets": [
+                {
+                  "expr": "jvm_threads_live_threads{job=\"kubernetes-pods\", pod=~\"market-gateway.*\"}",
+                  "legendFormat": "Live Threads",
+                  "refId": "A",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                },
+                {
+                  "expr": "jvm_threads_daemon_threads{job=\"kubernetes-pods\", pod=~\"market-gateway.*\"}",
+                  "legendFormat": "Daemon Threads",
+                  "refId": "B",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                }
+              ],
+              "yaxes": [
+                {"format": "short", "label": "Threads"},
+                {"format": "short"}
+              ],
+              "lines": true,
+              "fill": 1,
+              "linewidth": 2
+            },
+            {
+              "id": 204,
+              "gridPos": {"h": 8, "w": 12, "x": 12, "y": 39},
+              "type": "graph",
+              "title": "Market Gateway - CPU Usage",
+              "targets": [
+                {
+                  "expr": "process_cpu_usage{job=\"kubernetes-pods\", pod=~\"market-gateway.*\"}",
+                  "legendFormat": "Process CPU",
+                  "refId": "A",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                },
+                {
+                  "expr": "system_cpu_usage{job=\"kubernetes-pods\", pod=~\"market-gateway.*\"}",
+                  "legendFormat": "System CPU",
+                  "refId": "B",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                }
+              ],
+              "yaxes": [
+                {"format": "percentunit", "label": "CPU", "max": 1, "min": 0},
+                {"format": "short"}
+              ],
+              "lines": true,
+              "fill": 1,
+              "linewidth": 2
+            }
+          ]
+        },
+        {
+          "id": 300,
+          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 31},
+          "type": "row",
+          "title": "Trade Processor Service",
+          "collapsed": true,
+          "panels": [
+            {
+              "id": 301,
+              "gridPos": {"h": 8, "w": 12, "x": 0, "y": 32},
+              "type": "graph",
+              "title": "Trade Processor - Memory Usage",
+              "targets": [
+                {
+                  "expr": "jvm_memory_used_bytes{job=\"kubernetes-pods\", pod=~\"trade-processor.*\", area=\"heap\"}",
+                  "legendFormat": "Heap Used",
+                  "refId": "A",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                },
+                {
+                  "expr": "jvm_memory_max_bytes{job=\"kubernetes-pods\", pod=~\"trade-processor.*\", area=\"heap\"}",
+                  "legendFormat": "Heap Max",
+                  "refId": "B",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                }
+              ],
+              "yaxes": [
+                {"format": "bytes", "label": "Memory"},
+                {"format": "short"}
+              ],
+              "lines": true,
+              "fill": 1,
+              "linewidth": 2
+            },
+            {
+              "id": 302,
+              "gridPos": {"h": 8, "w": 12, "x": 12, "y": 32},
+              "type": "graph",
+              "title": "Trade Processor - GC Activity",
+              "targets": [
+                {
+                  "expr": "rate(jvm_gc_pause_seconds_sum{job=\"kubernetes-pods\", pod=~\"trade-processor.*\"}[1m])",
+                  "legendFormat": "GC Time/sec - {{action}}",
+                  "refId": "A",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                },
+                {
+                  "expr": "rate(jvm_gc_pause_seconds_count{job=\"kubernetes-pods\", pod=~\"trade-processor.*\"}[1m])",
+                  "legendFormat": "GC Count/sec - {{action}}",
+                  "refId": "B",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                }
+              ],
+              "yaxes": [
+                {"format": "s", "label": "Time"},
+                {"format": "short"}
+              ],
+              "lines": true,
+              "fill": 1,
+              "linewidth": 2
+            },
+            {
+              "id": 303,
+              "gridPos": {"h": 8, "w": 12, "x": 0, "y": 40},
+              "type": "graph",
+              "title": "Trade Processor - Thread Count",
+              "targets": [
+                {
+                  "expr": "jvm_threads_live_threads{job=\"kubernetes-pods\", pod=~\"trade-processor.*\"}",
+                  "legendFormat": "Live Threads",
+                  "refId": "A",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                },
+                {
+                  "expr": "jvm_threads_daemon_threads{job=\"kubernetes-pods\", pod=~\"trade-processor.*\"}",
+                  "legendFormat": "Daemon Threads",
+                  "refId": "B",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                }
+              ],
+              "yaxes": [
+                {"format": "short", "label": "Threads"},
+                {"format": "short"}
+              ],
+              "lines": true,
+              "fill": 1,
+              "linewidth": 2
+            },
+            {
+              "id": 304,
+              "gridPos": {"h": 8, "w": 12, "x": 12, "y": 40},
+              "type": "graph",
+              "title": "Trade Processor - CPU Usage",
+              "targets": [
+                {
+                  "expr": "process_cpu_usage{job=\"kubernetes-pods\", pod=~\"trade-processor.*\"}",
+                  "legendFormat": "Process CPU",
+                  "refId": "A",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                },
+                {
+                  "expr": "system_cpu_usage{job=\"kubernetes-pods\", pod=~\"trade-processor.*\"}",
+                  "legendFormat": "System CPU",
+                  "refId": "B",
+                  "datasource": {"type": "prometheus", "uid": "prometheus"}
+                }
+              ],
+              "yaxes": [
+                {"format": "percentunit", "label": "CPU", "max": 1, "min": 0},
+                {"format": "short"}
+              ],
+              "lines": true,
+              "fill": 1,
+              "linewidth": 2
+            }
+          ]
+        }
+      ]
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-infrastructure
+  namespace: tradeflow
+data:
+  infrastructure.json: |
+    {
+      "title": "Infrastructure",
+      "uid": "infrastructure",
+      "timezone": "browser",
+      "schemaVersion": 16,
+      "version": 0,
+      "refresh": "10s",
+      "panels": [
+        {
+          "id": 1,
+          "gridPos": {"h": 6, "w": 8, "x": 0, "y": 0},
+          "type": "stat",
+          "title": "Prometheus - Up",
+          "targets": [
+            {
+              "expr": "up{job=\"prometheus\"}",
+              "refId": "A",
+              "datasource": {"type": "prometheus", "uid": "prometheus"}
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {"value": null, "color": "red"},
+                  {"value": 1, "color": "green"}
+                ]
+              },
+              "mappings": [
+                {"options": {"1": {"text": "UP"}}, "type": "value"},
+                {"options": {"0": {"text": "DOWN"}}, "type": "value"}
+              ]
+            }
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "background",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          }
+        },
+        {
+          "id": 2,
+          "gridPos": {"h": 6, "w": 8, "x": 8, "y": 0},
+          "type": "stat",
+          "title": "ClickHouse - Up",
+          "targets": [
+            {
+              "expr": "up{job=\"clickhouse\"}",
+              "refId": "A",
+              "datasource": {"type": "prometheus", "uid": "prometheus"}
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {"value": null, "color": "red"},
+                  {"value": 1, "color": "green"}
+                ]
+              },
+              "mappings": [
+                {"options": {"1": {"text": "UP"}}, "type": "value"},
+                {"options": {"0": {"text": "DOWN"}}, "type": "value"}
+              ]
+            }
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "background",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          }
+        },
+        {
+          "id": 3,
+          "gridPos": {"h": 6, "w": 8, "x": 16, "y": 0},
+          "type": "stat",
+          "title": "Kafka - Up",
+          "targets": [
+            {
+              "expr": "up{job=\"kafka\"}",
+              "refId": "A",
+              "datasource": {"type": "prometheus", "uid": "prometheus"}
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {"value": null, "color": "red"},
+                  {"value": 1, "color": "green"}
+                ]
+              },
+              "mappings": [
+                {"options": {"1": {"text": "UP"}}, "type": "value"},
+                {"options": {"0": {"text": "DOWN"}}, "type": "value"}
+              ]
+            }
+          },
+          "options": {
+            "graphMode": "none",
+            "colorMode": "background",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          }
+        },
+        {
+          "id": 4,
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 6},
+          "type": "graph",
+          "title": "ClickHouse Memory Usage",
+          "targets": [
+            {
+              "expr": "go_memstats_alloc_bytes{job=\"clickhouse\"}",
+              "legendFormat": "Allocated",
+              "refId": "A"
+            },
+            {
+              "expr": "go_memstats_heap_inuse_bytes{job=\"clickhouse\"}",
+              "legendFormat": "Heap In Use",
+              "refId": "B"
+            }
+          ],
+          "yaxes": [
+            {"format": "bytes", "label": "Memory"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 5,
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 6},
+          "type": "graph",
+          "title": "ClickHouse Goroutines",
+          "targets": [
+            {
+              "expr": "go_goroutines{job=\"clickhouse\"}",
+              "legendFormat": "Goroutines",
+              "refId": "A"
+            }
+          ],
+          "yaxes": [
+            {"format": "short", "label": "Count"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 6,
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 14},
+          "type": "graph",
+          "title": "Prometheus TSDB Head Samples",
+          "targets": [
+            {
+              "expr": "prometheus_tsdb_head_samples_appended_total",
+              "legendFormat": "Samples Appended",
+              "refId": "A"
+            }
+          ],
+          "yaxes": [
+            {"format": "short", "label": "Samples"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 7,
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 14},
+          "type": "graph",
+          "title": "Prometheus Scrape Duration",
+          "targets": [
+            {
+              "expr": "scrape_duration_seconds",
+              "legendFormat": "{{job}}",
+              "refId": "A"
+            }
+          ],
+          "yaxes": [
+            {"format": "s", "label": "Duration"},
+            {"format": "short"}
+          ],
+          "lines": true,
+          "fill": 1,
+          "linewidth": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 8,
+          "gridPos": {"h": 6, "w": 12, "x": 0, "y": 22},
+          "type": "stat",
+          "title": "Active Prometheus Targets",
+          "targets": [
+            {
+              "expr": "count(up == 1)",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "graphMode": "area",
+            "colorMode": "value",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          },
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {
+          "id": 9,
+          "gridPos": {"h": 6, "w": 12, "x": 12, "y": 22},
+          "type": "stat",
+          "title": "Total Time Series in Prometheus",
+          "targets": [
+            {
+              "expr": "prometheus_tsdb_head_series",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "graphMode": "area",
+            "colorMode": "value",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          },
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        }
+      ]
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-clickhouse
+  namespace: tradeflow
+data:
+  clickhouse-analytics.json: |
+    {
+      "title": "ClickHouse Analytics",
+      "uid": "clickhouse-analytics",
+      "timezone": "browser",
+      "schemaVersion": 16,
+      "version": 0,
+      "refresh": "10s",
+      "panels": [
+        {
+          "id": 1,
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+          "type": "timeseries",
+          "title": "Trade Volume by Symbol (Last Hour)",
+          "targets": [
+            {
+              "rawQuery": "SELECT toStartOfInterval(timestamp, INTERVAL 1 MINUTE) as time, symbol, sum(quantity) as volume FROM tradeflow.trades WHERE timestamp >= now() - INTERVAL 1 HOUR GROUP BY time, symbol ORDER BY time",
+              "refId": "A",
+              "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "fillOpacity": 10
+              },
+              "unit": "short"
+            }
+          },
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+        },
+        {
+          "id": 2,
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+          "type": "timeseries",
+          "title": "Trade Count by Exchange (Last Hour)",
+          "targets": [
+            {
+              "rawQuery": "SELECT toStartOfInterval(timestamp, INTERVAL 1 MINUTE) as time, exchange, count(*) as trades FROM tradeflow.trades WHERE timestamp >= now() - INTERVAL 1 HOUR GROUP BY time, exchange ORDER BY time",
+              "refId": "A",
+              "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "fillOpacity": 10
+              },
+              "unit": "short"
+            }
+          },
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+        },
+        {
+          "id": 3,
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+          "type": "timeseries",
+          "title": "Average Price by Symbol (Last Hour)",
+          "targets": [
+            {
+              "rawQuery": "SELECT toStartOfInterval(timestamp, INTERVAL 1 MINUTE) as time, symbol, avg(price) as avg_price FROM tradeflow.trades WHERE timestamp >= now() - INTERVAL 1 HOUR GROUP BY time, symbol ORDER BY time",
+              "refId": "A",
+              "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "fillOpacity": 0
+              },
+              "unit": "currencyUSD",
+              "decimals": 2
+            }
+          },
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+        },
+        {
+          "id": 4,
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+          "type": "timeseries",
+          "title": "VWAP by Symbol (Last Hour)",
+          "targets": [
+            {
+              "rawQuery": "SELECT toStartOfInterval(timestamp, INTERVAL 1 MINUTE) as time, symbol, avg(vwap) as vwap FROM tradeflow.trades WHERE timestamp >= now() - INTERVAL 1 HOUR GROUP BY time, symbol ORDER BY time",
+              "refId": "A",
+              "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "fillOpacity": 0
+              },
+              "unit": "currencyUSD",
+              "decimals": 2
+            }
+          },
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+        },
+        {
+          "id": 5,
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+          "type": "timeseries",
+          "title": "Spread Analysis (Last Hour)",
+          "targets": [
+            {
+              "rawQuery": "SELECT toStartOfInterval(timestamp, INTERVAL 1 MINUTE) as time, symbol, avg(spread) as avg_spread FROM tradeflow.trades WHERE timestamp >= now() - INTERVAL 1 HOUR GROUP BY time, symbol ORDER BY time",
+              "refId": "A",
+              "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "fillOpacity": 10
+              },
+              "unit": "currencyUSD",
+              "decimals": 4
+            }
+          },
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+        },
+        {
+          "id": 6,
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+          "type": "table",
+          "title": "Recent Trades",
+          "targets": [
+            {
+              "rawQuery": "SELECT timestamp, exchange, symbol, price, quantity, is_long_trade FROM tradeflow.trades ORDER BY timestamp DESC LIMIT 50",
+              "refId": "A",
+              "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+            }
+          ],
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+        },
+        {
+          "id": 7,
+          "gridPos": {"h": 6, "w": 8, "x": 0, "y": 24},
+          "type": "stat",
+          "title": "Total Trades (Last Hour)",
+          "targets": [
+            {
+              "rawQuery": "SELECT count(*) FROM tradeflow.trades WHERE timestamp >= now() - INTERVAL 1 HOUR",
+              "refId": "A",
+              "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+            }
+          ],
+          "options": {
+            "graphMode": "area",
+            "colorMode": "value",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          },
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+        },
+        {
+          "id": 8,
+          "gridPos": {"h": 6, "w": 8, "x": 8, "y": 24},
+          "type": "stat",
+          "title": "Total Volume (Last Hour)",
+          "targets": [
+            {
+              "rawQuery": "SELECT sum(quantity) FROM tradeflow.trades WHERE timestamp >= now() - INTERVAL 1 HOUR",
+              "refId": "A",
+              "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+            }
+          ],
+          "options": {
+            "graphMode": "area",
+            "colorMode": "value",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "decimals": 2
+            }
+          },
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+        },
+        {
+          "id": 9,
+          "gridPos": {"h": 6, "w": 8, "x": 16, "y": 24},
+          "type": "stat",
+          "title": "Unique Symbols Traded",
+          "targets": [
+            {
+              "rawQuery": "SELECT count(DISTINCT symbol) FROM tradeflow.trades WHERE timestamp >= now() - INTERVAL 1 HOUR",
+              "refId": "A",
+              "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+            }
+          ],
+          "options": {
+            "graphMode": "none",
+            "colorMode": "value",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "values": false,
+              "calcs": ["lastNotNull"]
+            }
+          },
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"}
+        }
+      ]
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: tradeflow
+spec:
+  selector:
+    app: grafana
+  ports:
+  - port: 3000
+    targetPort: 3000
+    nodePort: 32000
+  type: NodePort
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: tradeflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+      - name: grafana
+        image: grafana/grafana:12.2
+        ports:
+        - containerPort: 3000
+        env:
+        - name: GF_SECURITY_ADMIN_PASSWORD
+          value: "admin"
+        - name: GF_INSTALL_PLUGINS
+          value: "grafana-clickhouse-datasource"
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        volumeMounts:
+        - name: grafana-storage
+          mountPath: /var/lib/grafana
+        - name: grafana-datasources
+          mountPath: /etc/grafana/provisioning/datasources
+        - name: grafana-dashboards-provisioning
+          mountPath: /etc/grafana/provisioning/dashboards
+        - name: grafana-dashboard-trading
+          mountPath: /var/lib/grafana/dashboards/trading-system.json
+          subPath: trading-system.json
+        - name: grafana-dashboard-jvm
+          mountPath: /var/lib/grafana/dashboards/jvm-metrics.json
+          subPath: jvm-metrics.json
+        - name: grafana-dashboard-infrastructure
+          mountPath: /var/lib/grafana/dashboards/infrastructure.json
+          subPath: infrastructure.json
+        - name: grafana-dashboard-clickhouse
+          mountPath: /var/lib/grafana/dashboards/clickhouse-analytics.json
+          subPath: clickhouse-analytics.json
+      volumes:
+      - name: grafana-storage
+        emptyDir: {}
+      - name: grafana-datasources
+        configMap:
+          name: grafana-datasources
+      - name: grafana-dashboards-provisioning
+        configMap:
+          name: grafana-dashboards-provisioning
+      - name: grafana-dashboard-trading
+        configMap:
+          name: grafana-dashboard-trading
+      - name: grafana-dashboard-jvm
+        configMap:
+          name: grafana-dashboard-jvm
+      - name: grafana-dashboard-infrastructure
+        configMap:
+          name: grafana-dashboard-infrastructure
+      - name: grafana-dashboard-clickhouse
+        configMap:
+          name: grafana-dashboard-clickhouse

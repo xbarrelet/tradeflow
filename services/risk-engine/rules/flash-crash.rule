@@ -1,0 +1,7 @@
+RULE "Flash Crash Indicator"
+WHEN priceMomentum < -0.05 AND buyPressureRatio < 0.3
+THEN ALERT CRITICAL "Potential flash crash pattern on {symbol}"
+
+RULE "Sell Pressure Dominance"
+WHEN buyPressureRatio < 0.2 AND volume > 100
+THEN ALERT MEDIUM "Strong sell pressure on {symbol}"

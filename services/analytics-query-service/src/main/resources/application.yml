@@ -1,0 +1,32 @@
+micronaut:
+  application:
+    name: analytics-query-service
+  server:
+    port: 8083
+    cors:
+      enabled: true
+  http:
+    client:
+      read-timeout: 30s
+
+clickhouse:
+  host: ${CLICKHOUSE_HOST:clickhouse.tradeflow.svc.cluster.local}
+  port: ${CLICKHOUSE_PORT:8123}
+  database: ${CLICKHOUSE_DATABASE:tradeflow}
+  user: ${CLICKHOUSE_USER:default}
+  password: ${CLICKHOUSE_PASSWORD:}
+  connection-timeout: 10000
+  socket-timeout: 30000
+
+endpoints:
+  health:
+    enabled: true
+    sensitive: false
+  prometheus:
+    enabled: true
+    sensitive: false
+
+logger:
+  levels:
+    ch.xavier.tradeflow: DEBUG
+    io.micronaut: INFO

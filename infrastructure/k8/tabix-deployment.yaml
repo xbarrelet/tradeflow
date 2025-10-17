@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tabix
+  namespace: tradeflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tabix
+  template:
+    metadata:
+      labels:
+        app: tabix
+    spec:
+      containers:
+        - name: tabix
+          image: spoonest/clickhouse-tabix-web-client:latest
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tabix
+  namespace: tradeflow
+spec:
+  type: NodePort
+  selector:
+    app: tabix
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      nodePort: 30808   # 👈 Change if this port is already used
+

@@ -1,0 +1,79 @@
+{
+  "type": "record",
+  "name": "OrderBookUpdate",
+  "namespace": "ch.xavier.tradeflow.common.avro",
+  "doc": "Represents a book ticker update from an exchange (Binance bookTicker - best bid/ask only)",
+  "fields": [
+    {
+      "name": "eventTime",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Event time"
+    },
+    {
+      "name": "exchange",
+      "type": "string",
+      "doc": "Exchange name"
+    },
+    {
+      "name": "symbol",
+      "type": "string",
+      "doc": "Trading pair symbol"
+    },
+    {
+      "name": "updateId",
+      "type": "long",
+      "doc": "Order book update ID (for deduplication)"
+    },
+    {
+      "name": "transactionTime",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Transaction time (for latency tracking)"
+    },
+    {
+      "name": "bestBidPrice",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Best bid price (for spread calculation)"
+    },
+    {
+      "name": "bestBidQty",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Best bid quantity (for liquidity assessment)"
+    },
+    {
+      "name": "bestAskPrice",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Best ask price (for spread calculation)"
+    },
+    {
+      "name": "bestAskQty",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Best ask quantity (for arbitrage detection)"
+    }
+  ]
+}

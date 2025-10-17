@@ -1,0 +1,64 @@
+{
+  "type": "record",
+  "name": "Trade",
+  "namespace": "ch.xavier.tradeflow.common.avro",
+  "doc": "Represents an aggregate trade event from an exchange (Binance aggTrade)",
+  "fields": [
+    {
+      "name": "eventTime",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Event time (when the event was generated)"
+    },
+    {
+      "name": "exchange",
+      "type": "string",
+      "doc": "Exchange name"
+    },
+    {
+      "name": "symbol",
+      "type": "string",
+      "doc": "Trading pair symbol"
+    },
+    {
+      "name": "aggregateTradeId",
+      "type": "long",
+      "doc": "Aggregate trade ID (for deduplication)"
+    },
+    {
+      "name": "price",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Trade price"
+    },
+    {
+      "name": "quantity",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Trade quantity"
+    },
+    {
+      "name": "tradeTime",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Trade execution timestamp (for time-based aggregations)"
+    },
+    {
+      "name": "isLongTrade",
+      "type": "boolean",
+      "doc": "Is this a long/buy trade? (true = buy, false = sell)"
+    }
+  ]
+}

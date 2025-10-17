@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tradeflow
+  labels:
+    name: tradeflow
+    monitoring: enabled

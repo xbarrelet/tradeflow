@@ -1,0 +1,3 @@
+RULE "Whale Detection"
+WHEN volumeBucket IN ["whale"] AND volume > 1000
+THEN ALERT HIGH "Whale trade detected on {symbol}"

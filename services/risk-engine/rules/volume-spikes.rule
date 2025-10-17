@@ -1,0 +1,7 @@
+RULE "Volume Spike 3x"
+WHEN volume > average(volume, 5m) * 3
+THEN ALERT HIGH "Volume spike 3x average on {symbol}"
+
+RULE "Volume Spike 5x"
+WHEN volume > average(volume, 5m) * 5
+THEN ALERT CRITICAL "Volume spike 5x average on {symbol}"

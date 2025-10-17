@@ -1,0 +1,86 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: trade-processor
+  namespace: tradeflow
+  labels:
+    app: trade-processor
+spec:
+  selector:
+    app: trade-processor
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+  - name: management
+    port: 8081
+    targetPort: 8081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trade-processor
+  namespace: tradeflow
+  labels:
+    app: trade-processor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: trade-processor
+  template:
+    metadata:
+      labels:
+        app: trade-processor
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8081"
+        prometheus.io/path: "/prometheus"
+    spec:
+      containers:
+      - name: trade-processor
+        image: localhost:5000/tradeflow/trade-processor:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        - containerPort: 8081
+          name: management
+          protocol: TCP
+        env:
+        - name: KAFKA_BOOTSTRAP_SERVERS
+          value: "kafka-0.kafka.tradeflow.svc.cluster.local:9092"
+        - name: KAFKA_CONSUMERS_DEFAULT_SCHEMA_REGISTRY_URL
+          value: "http://kafka-schema-registry.tradeflow.svc.cluster.local:8081"
+        - name: KAFKA_PRODUCERS_DEFAULT_SCHEMA_REGISTRY_URL
+          value: "http://kafka-schema-registry.tradeflow.svc.cluster.local:8081"
+        - name: CLICKHOUSE_URL
+          value: "http://clickhouse.tradeflow.svc.cluster.local:8123"
+        - name: REDIS_URI
+          value: "redis://redis.tradeflow.svc.cluster.local:6379"
+        - name: JAVA_OPTS
+          value: "-Xms512m -Xmx1024m -XX:+UseG1GC"
+        resources:
+          requests:
+            memory: "768Mi"
+            cpu: "500m"
+          limits:
+            memory: "1536Mi"
+            cpu: "2000m"
+        livenessProbe:
+          httpGet:
+            path: /health/liveness
+            port: 8081
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health/readiness
+            port: 8081
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3

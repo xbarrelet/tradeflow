@@ -1,0 +1,7 @@
+RULE "Wide Spread"
+WHEN spread > 0.5
+THEN ALERT LOW "Wide bid-ask spread on {symbol}"
+
+RULE "Extreme Spread"
+WHEN spread > 1.0
+THEN ALERT MEDIUM "Extreme spread detected on {symbol}"

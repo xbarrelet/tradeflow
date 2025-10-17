@@ -1,0 +1,16 @@
+FROM ghcr.io/graalvm/native-image-community:25 AS builder
+
+WORKDIR /build
+COPY . .
+RUN ./gradlew nativeCompile
+
+FROM alpine:latest
+
+WORKDIR /app
+
+COPY --from=builder /build/build/native/nativeCompile/risk-engine app
+COPY rules/ rules/
+
+EXPOSE 8084
+
+ENTRYPOINT ["./app"]

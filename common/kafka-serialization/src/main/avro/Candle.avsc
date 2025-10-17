@@ -1,0 +1,132 @@
+{
+  "type": "record",
+  "name": "Candle",
+  "namespace": "ch.xavier.tradeflow.common.avro",
+  "doc": "Represents an aggregated candle/OHLCV bar created by aggregating Quote events",
+  "fields": [
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Candle creation timestamp"
+    },
+    {
+      "name": "exchange",
+      "type": "string",
+      "doc": "Exchange name"
+    },
+    {
+      "name": "symbol",
+      "type": "string",
+      "doc": "Trading pair symbol"
+    },
+    {
+      "name": "interval",
+      "type": "string",
+      "doc": "Candle interval (1m, 5m, 1h)"
+    },
+    {
+      "name": "startTime",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Candle start time"
+    },
+    {
+      "name": "endTime",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Candle end time"
+    },
+    {
+      "name": "open",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Open price"
+    },
+    {
+      "name": "high",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "High price"
+    },
+    {
+      "name": "low",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Low price"
+    },
+    {
+      "name": "close",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Close price"
+    },
+    {
+      "name": "volume",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Base asset volume"
+    },
+    {
+      "name": "quoteVolume",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Quote asset volume"
+    },
+    {
+      "name": "numberOfTrades",
+      "type": "int",
+      "doc": "Total number of trades"
+    },
+    {
+      "name": "takerBuyBaseVolume",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Taker buy base asset volume"
+    },
+    {
+      "name": "takerBuyQuoteVolume",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Taker buy quote asset volume"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+FROM ghcr.io/graalvm/graalvm-community:25-ol10 AS builder
+
+WORKDIR /build
+
+# Copy Gradle wrapper and build files
+COPY gradlew .
+COPY gradle gradle
+COPY build.gradle.kts settings.gradle.kts gradle.properties ./
+COPY common common
+COPY services/market-gateway services/market-gateway
+
+# Build native image
+RUN ./gradlew :services:market-gateway:nativeCompile --no-daemon
+
+# Runtime stage
+FROM alpine:latest
+
+RUN apk add --no-cache gcompat libstdc++
+
+WORKDIR /app
+
+COPY --from=builder /build/services/market-gateway/build/native/nativeCompile/market-gateway app
+
+EXPOSE 8080 8081
+
+ENTRYPOINT ["./app"]

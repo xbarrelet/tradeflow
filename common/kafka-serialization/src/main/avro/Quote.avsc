@@ -1,0 +1,137 @@
+{
+  "type": "record",
+  "name": "Quote",
+  "namespace": "ch.xavier.tradeflow.common.avro",
+  "doc": "Represents a kline/candlestick event from an exchange (Binance kline)",
+  "fields": [
+    {
+      "name": "eventTime",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Event time"
+    },
+    {
+      "name": "exchange",
+      "type": "string",
+      "doc": "Exchange name"
+    },
+    {
+      "name": "symbol",
+      "type": "string",
+      "doc": "Trading pair symbol"
+    },
+    {
+      "name": "startTime",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Kline start time (for windowing)"
+    },
+    {
+      "name": "closeTime",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Kline close time (for windowing)"
+    },
+    {
+      "name": "interval",
+      "type": "string",
+      "doc": "Kline interval (e.g., 1m, 5m, 1h)"
+    },
+    {
+      "name": "openPrice",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Open price"
+    },
+    {
+      "name": "closePrice",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Close price"
+    },
+    {
+      "name": "highPrice",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "High price"
+    },
+    {
+      "name": "lowPrice",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Low price"
+    },
+    {
+      "name": "baseVolume",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Base asset volume"
+    },
+    {
+      "name": "quoteVolume",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Quote asset volume"
+    },
+    {
+      "name": "numberOfTrades",
+      "type": "int",
+      "doc": "Number of trades in this kline"
+    },
+    {
+      "name": "isClosed",
+      "type": "boolean",
+      "doc": "Is this kline closed?"
+    },
+    {
+      "name": "takerBuyBaseVolume",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Taker buy base asset volume (for buy/sell pressure)"
+    },
+    {
+      "name": "takerBuyQuoteVolume",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18
+      },
+      "doc": "Taker buy quote asset volume"
+    }
+  ]
+}

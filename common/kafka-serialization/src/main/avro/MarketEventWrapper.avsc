@@ -1,0 +1,18 @@
+{
+  "type": "record",
+  "name": "MarketEventWrapper",
+  "namespace": "ch.xavier.tradeflow.common.avro",
+  "doc": "Wrapper for all market event types",
+  "fields": [
+    {
+      "name": "event",
+      "type": [
+        "ch.xavier.tradeflow.common.avro.Trade",
+        "ch.xavier.tradeflow.common.avro.Quote",
+        "ch.xavier.tradeflow.common.avro.OrderBookUpdate",
+        "ch.xavier.tradeflow.common.avro.Ticker"
+      ],
+      "doc": "The market event (union of all types)"
+    }
+  ]
+}
